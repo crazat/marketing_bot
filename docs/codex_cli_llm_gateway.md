@@ -23,7 +23,7 @@ CODEX_CLI_BIN=codex
 CODEX_CLI_MODEL=
 CODEX_CLI_SANDBOX=read-only
 CODEX_CLI_APPROVAL_POLICY=never
-CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX=true
+CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX=false
 CODEX_CLI_TIMEOUT_SECONDS=180
 CODEX_CLI_EPHEMERAL=true
 CODEX_CLI_IGNORE_RULES=true
@@ -32,7 +32,12 @@ CODEX_CLI_MODEL_FALLBACK=true
 MARKETING_BOT_AI_LEGACY_FALLBACK=false
 ```
 
-`CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX=true` maps to Codex CLI's
+The sandbox is on by default (`read-only`), and Codex runs in an empty working
+directory (`<temp>/marketing_bot_codex_workdir`) instead of the project root, so
+prompts built from scraped posts never start next to `config/secrets.json`.
+Set `CODEX_CLI_CD` to choose another directory.
+
+Setting `CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX=true` (not recommended) maps to Codex CLI's
 `--dangerously-bypass-approvals-and-sandbox` flag. When enabled, the adapter
 does not pass `--sandbox` or `approval_policy` because the bypass flag controls
 both behaviors.

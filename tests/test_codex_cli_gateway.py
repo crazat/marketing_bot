@@ -155,4 +155,36 @@ def test_ai_provider_status_reports_codex(monkeypatch, tmp_path):
     assert status["task_models"]["viral_comment"]["reasoning_effort"] == "high"
     assert status["task_models"]["compliance"]["reasoning_effort"] == "high"
     assert status["task_models"]["strategy"]["reasoning_effort"] == "xhigh"
-    assert status["bypass_approvals_and_sandbox"] is True
+    assert status["bypass_approvals_and_sandbox"] is False
+
+
+def test_codex_sandbox_is_on_by_default(monkeypatch, tmp_path):
+    calls = {}
+
+    monkeypatch.delenv("CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX", raising=False)
+    monkeypatch.setenv("CODEX_CLI_CD", str(tmp_path))
+    monkeypatch.setattr(codex.shutil, "which", lambda value: value)
+
+    def fake_run(args, **kwargs):
+        calls["args"] = args
+        output_path = Path(args[args.index("--output-last-message") + 1])
+        output_path.write_text("ok", encoding="utf-8")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(codex.subprocess, "run", fake_run)
+
+    codex.generate_text("Return ok")
+
+    assert "--dangerously-bypass-approvals-and-sandbox" not in calls["args"]
+    assert calls["args"][calls["args"].index("--sandbox") + 1] == "read-only"
+
+
+def test_codex_default_workdir_is_not_project_root(monkeypatch):
+    monkeypatch.delenv("CODEX_CLI_CD", raising=False)
+    monkeypatch.delenv("CODEX_CLI_SKIP_GIT_REPO_CHECK", raising=False)
+
+    cfg = codex.load_config()
+
+    assert cfg.cwd != codex.PROJECT_ROOT
+    assert not (cfg.cwd / "config" / "secrets.json").exists()
+    assert cfg.skip_git_repo_check is True

@@ -22,6 +22,7 @@ from typing import Any, Dict, Iterable, List, Optional
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
+DEFAULT_CODEX_WORKDIR = Path(tempfile.gettempdir()) / "marketing_bot_codex_workdir"
 CODEX_MODEL_ALIAS = "codex-cli"
 
 TASK_GENERAL = "general"
@@ -193,7 +194,15 @@ def load_config(
     except ValueError:
         timeout_seconds = 180
 
-    cwd = Path(os.getenv("CODEX_CLI_CD", str(PROJECT_ROOT))).expanduser()
+    # Run Codex in an empty working directory by default, not the project root,
+    # so prompts built from scraped (untrusted) text never start next to
+    # config/secrets.json or the databases. Set CODEX_CLI_CD to override.
+    explicit_cwd = _clean_optional(os.getenv("CODEX_CLI_CD"))
+    if explicit_cwd:
+        cwd = Path(explicit_cwd).expanduser()
+    else:
+        cwd = DEFAULT_CODEX_WORKDIR
+        cwd.mkdir(parents=True, exist_ok=True)
     model = _clean_optional(model_override) or _resolve_task_value("CODEX_CLI_MODEL", task_name, defaults.get("model"))
     profile = _clean_optional(profile_override) or _resolve_task_value("CODEX_CLI_PROFILE", task_name, None)
     reasoning_effort = _clean_optional(reasoning_effort_override) or _resolve_task_value(
@@ -213,11 +222,18 @@ def load_config(
         cwd=cwd,
         sandbox=os.getenv("CODEX_CLI_SANDBOX", "read-only"),
         approval_policy=os.getenv("CODEX_CLI_APPROVAL_POLICY", "never"),
-        bypass_approvals_and_sandbox=_truthy(os.getenv("CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX", "true")),
+        # Sandbox stays ON by default. Scraped posts flow into prompts, so an
+        # unsandboxed Codex could be steered into running commands on this PC.
+        # Opt out explicitly with CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX=true.
+        bypass_approvals_and_sandbox=_truthy(os.getenv("CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX", "false")),
         timeout_seconds=timeout_seconds,
         ephemeral=_truthy(os.getenv("CODEX_CLI_EPHEMERAL", "true")),
         ignore_rules=_truthy(os.getenv("CODEX_CLI_IGNORE_RULES", "true")),
-        skip_git_repo_check=_truthy(os.getenv("CODEX_CLI_SKIP_GIT_REPO_CHECK", "false")),
+        # The default working directory is not a git repo, so skip Codex's
+        # repo check unless the caller chose a directory explicitly.
+        skip_git_repo_check=_truthy(
+            os.getenv("CODEX_CLI_SKIP_GIT_REPO_CHECK", "false" if explicit_cwd else "true")
+        ),
     )
 
 
