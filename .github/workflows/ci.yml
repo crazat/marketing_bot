@@ -63,18 +63,19 @@ jobs:
 
       # The two suites run as separate steps: the backend conftest sets
       # MARKETING_BOT_DISABLE_AI=true for the whole process, which would break
-      # the Codex gateway tests in tests/ if both ran together.
+      # the Codex gateway tests in tests/ if both ran together. "python -m"
+      # puts the repo root on sys.path so tests can import marketing_bot_web.
       - name: Run tests/ (repositories, services, routers, Codex gateway)
         env:
           DISABLE_API_AUTH: "true"
           MARKETING_BOT_API_KEY: "ci-test-key"
-        run: pytest tests -o addopts="" -q --tb=short
+        run: python -m pytest tests -o addopts="" -q --tb=short
 
       - name: Run backend tests (API, auth, webhooks, migrations)
         env:
           DISABLE_API_AUTH: "true"
           MARKETING_BOT_API_KEY: "ci-test-key"
-        run: pytest marketing_bot_web/backend/tests -o addopts="" -q --tb=short
+        run: python -m pytest marketing_bot_web/backend/tests -o addopts="" -q --tb=short
 
       - name: Import smoke (all routers)
         env:
