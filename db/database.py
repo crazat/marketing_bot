@@ -966,6 +966,13 @@ class DatabaseManager:
         except sqlite3.OperationalError:
             pass  # 컬럼이 이미 있으면 무시
 
+        # Pathfinder 메모/태그 (routers/pathfinder.py가 조회·수정)
+        for col_def in ("memo TEXT DEFAULT ''", "user_tags TEXT DEFAULT '[]'"):
+            try:
+                self.cursor.execute(f"ALTER TABLE keyword_insights ADD COLUMN {col_def}")
+            except sqlite3.OperationalError:
+                pass  # 이미 있음
+
         self.cursor.execute("CREATE INDEX IF NOT EXISTS idx_keywords_scan_run ON keyword_insights(scan_run_id)")
         self.cursor.execute("CREATE INDEX IF NOT EXISTS idx_keyword_insights_business_core ON keyword_insights(business_core)")
 
