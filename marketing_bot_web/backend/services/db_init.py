@@ -187,6 +187,8 @@ def _ensure_all_tables_locked():
         _ensure_tiktok_trends_table(cursor)
 
         # 29. [성능 최적화] 핵심 인덱스 추가
+        _ensure_keyword_insights_user_columns(cursor)
+
         _ensure_performance_indexes(cursor)
 
         # 30. [Phase 4-2] Hot Lead 재알림 테이블
@@ -831,6 +833,12 @@ def _ensure_conversion_attribution_table(cursor):
         if 'response_time_hours' not in columns:
             cursor.execute("ALTER TABLE lead_conversions ADD COLUMN response_time_hours REAL")
             logger.info("  - lead_conversions: response_time_hours 컬럼 추가됨")
+
+        # leads.py 전환 기록(INSERT)과 키워드 인덱스가 쓰는 컬럼
+        for col_name in ('keyword', 'platform'):
+            if col_name not in columns:
+                cursor.execute(f"ALTER TABLE lead_conversions ADD COLUMN {col_name} TEXT")
+                logger.info(f"  - lead_conversions: {col_name} 컬럼 추가됨")
 
         # converted_at 인덱스 생성 (컬럼 추가 후)
         cursor.execute("""
@@ -2231,6 +2239,21 @@ def _ensure_viral_target_keywords_table(cursor):
     """)
 
     logger.debug("  - viral_target_keywords 정규화 테이블 확인됨")
+
+
+def _ensure_keyword_insights_user_columns(cursor):
+    """keyword_insights에 Pathfinder 메모/태그 컬럼 추가 (routers/pathfinder.py가 조회·수정)"""
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='keyword_insights'")
+    if not cursor.fetchone():
+        return
+    cursor.execute("PRAGMA table_info(keyword_insights)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if 'memo' not in columns:
+        cursor.execute("ALTER TABLE keyword_insights ADD COLUMN memo TEXT DEFAULT ''")
+        logger.info("  - keyword_insights: memo 컬럼 추가됨")
+    if 'user_tags' not in columns:
+        cursor.execute("ALTER TABLE keyword_insights ADD COLUMN user_tags TEXT DEFAULT '[]'")
+        logger.info("  - keyword_insights: user_tags 컬럼 추가됨")
 
 
 def _ensure_performance_indexes(cursor):

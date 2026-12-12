@@ -3,6 +3,7 @@ import unittest
 import sys
 import os
 import json
+import tempfile
 from unittest.mock import MagicMock, patch
 
 # Add parent dir to path
@@ -54,6 +55,10 @@ class TestPhase4Integration(unittest.TestCase):
         
         # 5. Run Vision Generation
         # Need to mock image finding
+        # Use a temp root with the image folder already in place: the patched
+        # os.path.exists below would otherwise stop os.makedirs from creating it.
+        manager.root_dir = tempfile.mkdtemp()
+        os.makedirs(os.path.join(manager.root_dir, 'data', 'images_scraped'))
         with patch('glob.glob', return_value=['dummy.jpg']):
              with patch('os.path.exists', return_value=True):
                  with patch('PIL.Image.open', return_value=MagicMock()):

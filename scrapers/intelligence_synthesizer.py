@@ -1130,7 +1130,8 @@ class IntelligenceSynthesizer:
         lines.append(f"  PRIORITY     : {len(priority_capture)} - {', '.join(priority_capture[:5]) or 'none'}")
         if keyword_reports:
             top3 = keyword_reports[:3]
-            lines.append(f"  Top 3 by score: {', '.join(f'{k['keyword']}({k['opportunity_score']})' for k in top3)}")
+            top3_text = ', '.join(f"{k['keyword']}({k['opportunity_score']})" for k in top3)
+            lines.append(f"  Top 3 by score: {top3_text}")
 
         text = "\n".join(lines)
         result["keywords"] = keyword_reports

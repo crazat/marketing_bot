@@ -81,6 +81,9 @@ jobs:
         env:
           DISABLE_API_AUTH: "true"
           MARKETING_BOT_API_KEY: "ci-test-key"
+          # The app puts the repo root on sys.path at startup (setup_paths);
+          # these one-off imports need it too, for "from db.database import ...".
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           cd marketing_bot_web/backend
           python -c "from routers.viral import router; print('viral:', len(router.routes))"
