@@ -85,7 +85,7 @@
 
 - All LLM calls now route through `marketing_bot_web/backend/services/ai_client.py` and `codex_cli_client.py`.
 - The runtime is Codex CLI-only: no legacy Google AI SDK fallback, API key fallback, or direct model client path is allowed.
-- `codex exec` runs API-like calls with `--dangerously-bypass-approvals-and-sandbox` by default through `CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX=true`.
+- `codex exec` runs with a read-only sandbox in an empty working directory by default. `CODEX_CLI_BYPASS_APPROVALS_AND_SANDBOX=true` turns the sandbox off (not recommended: scraped text reaches prompts).
 - Model routing is task-based: `fast_json`/`structured` use `gpt-5.4-mini`, general Korean content uses `gpt-5.4`, `viral_comment`/`compliance`/`strategy` use `gpt-5.5`, and `batch_fast` uses `gpt-5.3-codex-spark`.
 - Before reporting completion on AI work, verify the legacy-provider `rg` scan returns no active-code hits and run the focused Codex gateway tests.
 

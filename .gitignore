@@ -21,6 +21,14 @@ db/*.db-shm
 # Backups
 db/backups/
 *.backup
+# DB copies of every kind (backups, damaged, old, renamed snapshots).
+# These hold scraped posts that can contain personal phone numbers.
+*.db.*
+*.sqlite
+*.sqlite3
+db/*.old
+db/*.damaged
+db/*backup*
 
 # Python
 __pycache__/

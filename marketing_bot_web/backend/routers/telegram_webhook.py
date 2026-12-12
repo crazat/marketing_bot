@@ -26,6 +26,7 @@ sys.path.insert(0, parent_dir)
 sys.path.insert(0, backend_dir)
 
 from db.database import DatabaseManager
+from services.webhook_guard import verify_telegram_request
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +46,13 @@ async def telegram_webhook(request: Request) -> Dict[str, str]:
     """
     try:
         body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="invalid_json")
 
+    # 비밀 토큰 + 발신 채팅 검증 (인증 미들웨어 예외 경로이므로 여기서 직접 확인)
+    verify_telegram_request(request, body)
+
+    try:
         # 콜백 쿼리 처리
         callback_query = body.get("callback_query")
         if not callback_query:

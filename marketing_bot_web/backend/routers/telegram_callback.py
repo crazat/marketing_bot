@@ -7,6 +7,7 @@ Telegram callback_query webhook receiver.
 Setup:
     POST https://api.telegram.org/bot{TOKEN}/setWebhook
       url=https://your-host/api/telegram/webhook
+      secret_token=<TELEGRAM_WEBHOOK_SECRET 값>  (필수, services/webhook_guard.py 참고)
 
 본 라우터는 inbound webhook 수신만 담당. outbound는 services/telegram_approval.py.
 """
@@ -17,6 +18,7 @@ import logging
 import os
 
 from services.telegram_approval import handle_callback
+from services.webhook_guard import verify_telegram_request
 
 router = APIRouter(prefix="/api/telegram", tags=["telegram"])
 logger = logging.getLogger(__name__)
@@ -29,6 +31,9 @@ async def telegram_webhook(request: Request) -> Dict[str, Any]:
         body = await request.json()
     except Exception:
         raise HTTPException(status_code=400, detail="invalid_json")
+
+    # 비밀 토큰 + 발신 채팅 검증 (인증 미들웨어 예외 경로이므로 여기서 직접 확인)
+    verify_telegram_request(request, body)
 
     cq = body.get("callback_query")
     if not cq:
