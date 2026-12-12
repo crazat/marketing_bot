@@ -16,7 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
+          # No pip cache here: this job installs nothing, and setup-python
+          # fails its post-job step when the pip cache folder doesn't exist.
 
       - name: Python syntax check (all .py)
         run: |
